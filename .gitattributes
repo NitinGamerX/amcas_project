@@ -1,0 +1,3 @@
+# Keep GitHub's language stats meaningful
+*.pm linguist-vendored
+*.sp linguist-detectable=false
