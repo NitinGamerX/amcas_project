@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+*.raw
+*.log
+stage1_router/results/*
+!stage1_router/results/.gitkeep
