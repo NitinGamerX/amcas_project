@@ -1,0 +1,64 @@
+# Stage 1: Router Control Cell
+
+CMOS control logic for one bucket-brigade QRAM router, in PTM 45 nm at VDD = 1.0 V.
+This is a classical stand-in for the router's control electronics, not a quantum router.
+
+## Ports
+
+| Port | Direction | Meaning |
+|---|---|---|
+| `in` | input | Bit arriving from the parent router |
+| `cap` | input | Level strobe (clock). The router acts on its rising edge |
+| `rst` | input | Synchronous reset: return to W on the next `cap` edge |
+| `outl`, `outr` | output | Bit forwarded to the left / right child |
+
+## State
+
+Two flip-flops hold the state:
+
+- `S` (set): 0 = W (waiting), 1 = set
+- `D` (direction): 0 = L, 1 = R (only meaningful when `S` = 1)
+
+## Next-state table (on the rising edge of `cap`)
+
+| `rst` | `S` | Next `S` | Next `D` | Meaning |
+|---|---|---|---|---|
+| 1 | x | 0 | x | Reset to W (uncompute) |
+| 0 | 0 | 1 | `in` | Absorb the incoming bit |
+| 0 | 1 | 1 | `D` | Already set: keep direction |
+
+Logic: `S_next = NOT rst`, `D_next = S ? D : in` (a NAND-based 2:1 mux).
+
+## Outputs (combinational)
+
+| `S` | `D` | `outl` | `outr` |
+|---|---|---|---|
+| 0 | x | 0 | 0 |
+| 1 | 0 | `in` | 0 |
+| 1 | 1 | 0 | `in` |
+
+Each output is driven by a transmission gate from the buffered input. When an output
+is not selected, an NMOS pull-down holds it at 0 so it never floats.
+
+## Why there is an input buffer
+
+`in` passes through two inverters before the transmission gates. This regenerates the
+signal at every router, so the delay of a path through the tree is the sum of per-router
+hop delays. Without it, a bit would pass through a long chain of transmission gates and
+the delay would grow quadratically instead.
+
+## What is measured
+
+- `t_set`: `cap` rising edge to `S` (and `D`) settled, for a router in W
+- `t_pass`: `in` to `outl`/`outr`, for a router already set
+- `E_r`: energy per operation (set, pass, reset, and a clock edge with no state change)
+- Leakage: static power of an idle router
+
+The testbench load on each output is the input capacitance of a next-level router only.
+Wire capacitance comes from CACTI (Stage 2) and is added in Stage 3.
+
+## Files
+
+- `netlists/cells.sp`: inverter, NAND2, transmission gate, D flip-flop
+- `netlists/tb_cells.sp`: unit tests for those cells
+- `scripts/plot_cells.py`: plots the unit-test waveforms
