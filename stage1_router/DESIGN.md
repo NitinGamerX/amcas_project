@@ -72,3 +72,19 @@ Right after a router absorbs a bit, that same bit briefly appears on the newly s
 output, because `in` still holds it. This is harmless: the child router only captures on
 its own level's strobe, after the next bit has arrived. It does cost energy, which the
 `E_set` measurement includes.
+
+## Measurement method
+
+`netlists/tb_router_meas.sp` runs one 29 ns sequence, and `scripts/measure_router.py`
+integrates supply current over a separate window for each operation.
+
+- The router, the `cap`/`rst` drivers, a second identical set of unloaded drivers, and the
+  input driver plus loads each have their own supply. Control-line energy is the loaded
+  drivers' energy minus the unloaded drivers' energy, which leaves only the charge delivered
+  to the router's `cap` and `rst` pins.
+- Absorb (set) is measured for all four combinations of old direction and new bit, so the
+  average corresponds to uniformly random address bits.
+- Leakage is measured in two quiet windows (router in W, router set), and the leakage
+  expected during each window is subtracted from that window's energy.
+- Delays are measured between 50% crossings.
+- Results are written to `results/router_params.json`, which Stage 3 reads.
