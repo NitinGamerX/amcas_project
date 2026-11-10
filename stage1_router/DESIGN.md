@@ -88,3 +88,23 @@ integrates supply current over a separate window for each operation.
   expected during each window is subtracted from that window's energy.
 - Delays are measured between 50% crossings.
 - Results are written to `results/router_params.json`, which Stage 3 reads.
+
+## How the results are used (Stage 3)
+
+Each edge window contains one full `cap` pulse (rising and falling edge), so every strobe
+pulse a router receives costs exactly one of the following, never a sum:
+
+| Router action on that strobe | Energy per pulse (key in `router_params.json`) |
+|---|---|
+| Absorbs a bit | `set_total` |
+| No state change | `hold_total` |
+| Resets to W | `reset_total` |
+
+Added on top:
+
+- `pass_per_transition` for every change of `in` while the router is set and forwarding
+- `input_toggle_in_W` when the bit to be absorbed arrives while the router is waiting
+- Leakage (`leakage_W.mean`) for every router over the full duration of a query
+
+Delays: a bit crossing a set router costs `t_pass`; the router at the end of the path
+needs `t_set` after its strobe. Wire delay from Stage 2 is added to each hop in Stage 3.
