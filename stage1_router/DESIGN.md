@@ -62,3 +62,13 @@ Wire capacitance comes from CACTI (Stage 2) and is added in Stage 3.
 - `netlists/cells.sp`: inverter, NAND2, transmission gate, D flip-flop
 - `netlists/tb_cells.sp`: unit tests for those cells
 - `scripts/plot_cells.py`: plots the unit-test waveforms
+- `netlists/router.sp`: the router control cell (about 76 transistors)
+- `netlists/tb_router_func.sp`: functional test (reset, absorb, forward, hold, reset)
+- `scripts/check_router_func.py`: checks the functional test (30 checks) and plots it
+
+## Observed behaviour
+
+Right after a router absorbs a bit, that same bit briefly appears on the newly selected
+output, because `in` still holds it. This is harmless: the child router only captures on
+its own level's strobe, after the next bit has arrived. It does cost energy, which the
+`E_set` measurement includes.
