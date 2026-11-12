@@ -33,3 +33,11 @@ Router and wire/array numbers therefore come from different (but same-node) mode
 - `configs/leaf_n*.cfg`, `raw/leaf_n*.txt`: generated configs and raw CACTI output
 - `results/cacti_params.json`: all numbers Stage 3 reads
 - `results/leaf_array.csv`, `results/leaf_array.png`: per-N table and plots
+
+## Single bank
+
+`base_ram.cfg` models the leaf array as one bank (`UCA bank count 1`, CACTI's default).
+Stage 3 uses only CACTI's local leaf read and its area, and lays its own tree out over a
+square footprint, so this does not affect the tree model. It does affect the classical
+baseline at N = 2^23 and 2^24, where the single bank becomes very elongated (44.5 mm x 4.2 mm
+at 2^24) and its access time and read energy are therefore pessimistic.

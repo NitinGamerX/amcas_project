@@ -6,9 +6,13 @@ latency, energy and area of one bucket-brigade QRAM query, for N = 2^8 ... 2^24.
 ## Structure
 
 - Routers form a binary tree with n = log2 N levels; level l has 2^l routers.
-- Wires follow an H-tree over the footprint (leaf array area plus router area, with
-  CACTI's aspect ratio). Level 0 segments are width/4, level 1 height/4, level 2 width/8,
-  and so on. A feed wire of half the height connects the controller to the root.
+- Wires follow an H-tree over a square footprint whose area is the leaf array area plus
+  the router area. Level 0 segments are side/4, level 1 side/4, level 2 side/8, and so on.
+  A feed wire of half the side connects the controller to the root.
+- CACTI's own outline is not used for the tree. CACTI optimises a single-bank SRAM for its
+  own read path, and at N = 2^23 and 2^24 its array becomes very elongated (height/width of
+  5.5 and 10.5), which would inflate the tree's wire lengths. A square is the layout an
+  H-tree is designed for and gives the shortest root-to-leaf path for a given area.
 - Router area: 76 transistors x 0.2 um^2 (Nangate 45 nm NAND2_X1 is 0.798 um^2 for
   4 transistors).
 
@@ -56,6 +60,8 @@ One read of the same array from CACTI: access time and read energy.
 - Router area is an estimate from standard-cell density, not a layout.
 - Non-smooth steps in some curves come from CACTI choosing a different array
   organisation at certain sizes.
+- The classical baseline at N = 2^23 and 2^24 comes from CACTI's elongated single bank, so
+  it is pessimistic there; a real memory of that size would be split into several banks.
 
 ## Files
 

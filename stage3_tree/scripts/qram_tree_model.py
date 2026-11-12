@@ -15,7 +15,7 @@ Outputs:
 
 Model summary (see ../DESIGN.md for the full description):
   * Routers form a binary tree with n = log2 N levels; level l has 2^l routers.
-  * Wires follow an H-tree over the array footprint (leaf array + routers).
+  * Wires follow an H-tree over a square footprint (leaf array + routers).
   * A query = address loading, data bus down, leaf access, data bus up,
     address retrieval (loading in reverse, with reset instead of set).
   * Path-only   : the n routers and wire segments of one address path.
@@ -93,11 +93,12 @@ def htree_segments(n, width_mm, height_mm):
 def model(row):
     n, N = int(row["log2_N"]), int(row["N"])
 
-    # Footprint: leaf array plus routers, keeping CACTI's aspect ratio.
+    # Footprint: leaf array plus routers, laid out as a square of the same total
+    # area. CACTI's own outline is not used: it is optimised for CACTI's single-bank
+    # read path and becomes very elongated at large N.
     A_leaf = row["area_mm2"]
     A_routers = (N - 1) * A_router_mm2
-    scale = np.sqrt((A_leaf + A_routers) / A_leaf)
-    width, height = row["width_mm"] * scale, row["height_mm"] * scale
+    width = height = np.sqrt(A_leaf + A_routers)
 
     L = htree_segments(n, width, height)       # child-segment length per level
     L_feed = height / 2                        # controller at the array edge -> root
@@ -180,8 +181,8 @@ assumptions = {
     "router_area_mm2": A_router_mm2,
     "router_area_source": "76 transistors x (Nangate 45nm NAND2_X1 0.798 um^2 / 4)",
     "wire_variant": cacti["meta"]["default_wire_variant"],
-    "geometry": "H-tree over leaf array + router area, CACTI aspect ratio; "
-                "feed wire = half the height",
+    "geometry": "H-tree over a square footprint of leaf array + router area; "
+                "feed wire = half the side",
     "leaf_upper": "CACTI read energy minus its own H-tree energy",
     "leaf_lower": "bitlines + bitline precharge + sense amplifier energy",
     "pipelined_spacing": "max(per-hop delay, t_set)",
