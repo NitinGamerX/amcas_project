@@ -1,0 +1,191 @@
+Cache size                    : 16384
+Block size                    : 4
+Associativity                 : 1
+Read only ports               : 0
+Write only ports              : 0
+Read write ports              : 1
+Single ended read ports       : 0
+Cache banks (UCA)             : 1
+Technology                    : 0.045
+Temperature                   : 300
+Tag size                      : 42
+array type                    : Scratch RAM
+Model as memory               : 0
+Model as 3D memory       	 : 0
+Access mode                   : 0
+Data array cell type          : 0
+Data array peripheral type    : 0
+Tag array cell type           : 0
+Tag array peripheral type     : 0
+Optimization target           : 2
+Design objective (UCA wt)     : 0 0 0 100 0
+Design objective (UCA dev)    : 20 100000 100000 100000 100000
+Cache model                   : 0
+Nuca bank                     : 0
+Wire inside mat               : 1
+Wire outside mat              : 2
+Interconnect projection       : 1
+Wire signaling               : 1
+Print level                   : 1
+ECC overhead                  : 0
+Page size                     : 8192
+Burst length                  : 8
+Internal prefetch width       : 8
+Force cache config            : 0
+Subarray Driver direction       : 1
+iostate                       : WRITE
+dram_ecc                      : NO_ECC
+io_type                     : DDR3
+dram_dimm                      : UDIMM
+IO Area (sq.mm) = inf
+IO Timing Margin (ps) = -14.1667
+IO Votlage Margin (V) = 0.155
+IO Dynamic Power (mW) = 1506.36 PHY Power (mW) = 232.752 PHY Wakeup Time (us) = 27.503
+IO Termination and Bias Power (mW) = 2505.96
+
+---------- CACTI (version 7.0.3DD Prerelease of Aug, 2012), Uniform Cache Access SRAM Model ----------
+
+Cache Parameters:
+    Total cache size (bytes): 16384
+    Number of banks: 1
+    Associativity: direct mapped
+    Block size (bytes): 4
+    Read/write Ports: 1
+    Read ports: 0
+    Write ports: 0
+    Technology size (nm): 45
+
+    Access time (ns): 0.312072
+    Cycle time (ns):  0.315161
+    Total dynamic read energy per access (nJ): 0.00890799
+    Total dynamic write energy per access (nJ): 0.00589361
+    Total leakage power of a bank (mW): 8.17908
+    Total gate leakage power of a bank (mW): 0.520984
+    Cache height x width (mm): 0.190418 x 0.262795
+
+    Best Ndwl : 2
+    Best Ndbl : 2
+    Best Nspd : 16
+    Best Ndcm : 32
+    Best Ndsam L1 : 1
+    Best Ndsam L2 : 1
+
+    Data array, H-tree wire type: Global wires with 30% delay penalty
+
+Time Components:
+
+  Data side (with Output driver) (ns): 0.312072
+	H-tree input delay (ns): 0
+	Decoder + wordline delay (ns): 0.199034
+	Bitline delay (ns): 0.0777369
+	Sense Amplifier delay (ns): 0.00335856
+	H-tree output delay (ns): 0.0319426
+
+
+Power Components:
+
+  Data array: Total dynamic read energy/access  (nJ): 0.00890799
+	Total energy in H-tree (that includes both address and data transfer) (nJ): 0
+	Output Htree inside bank Energy (nJ): 0
+	Decoder (nJ): 0.000103326
+	Wordline (nJ): 0.000363014
+	Bitline mux & associated drivers (nJ): 1.28662e-05
+	Sense amp mux & associated drivers (nJ): 0
+	Bitlines precharge and equalization circuit (nJ): 0.00234846
+	Bitlines (nJ): 0.00484059
+	Sense amplifier energy (nJ): 5.99127e-05
+	Sub-array output driver (nJ): 0.00106083
+	Total leakage power of a bank (mW): 8.17908
+	Total leakage power in H-tree (that includes both address and data network) ((mW)): 0
+	Total leakage power in cells (mW): 0
+	Total leakage power in row logic(mW): 0
+	Total leakage power in column logic(mW): 0
+	Total gate leakage power in H-tree (that includes both address and data network) ((mW)): 0
+
+
+Area Components:
+
+  Data array: Area (mm2): 0.0500409
+	Height (mm): 0.190418
+	Width (mm): 0.262795
+	Area efficiency (Memory cell area/Total area) - 77.4395 %
+		MAT Height (mm): 0.190418
+		MAT Length (mm): 0.262795
+		Subarray Height (mm): 0.084096
+		Subarray Length (mm): 0.1206
+
+Wire Properties:
+
+  Delay Optimal
+	Repeater size - 86.1791 
+	Repeater spacing - 0.214072 (mm) 
+	Delay - 0.0786657 (ns/mm) 
+	PowerD - 0.000456214 (nJ/mm) 
+	PowerL - 0.0129727 (mW/mm) 
+	PowerLgate - 0.00166328 (mW/mm)
+	Wire width - 0.09 microns
+	Wire spacing - 0.09 microns
+
+  5% Overhead
+	Repeater size - 55.1791 
+	Repeater spacing - 0.314072 (mm) 
+	Delay - 0.0824995 (ns/mm) 
+	PowerD - 0.000320283 (nJ/mm) 
+	PowerL - 0.0056615 (mW/mm) 
+	PowerLgate - 0.000725886 (mW/mm)
+	Wire width - 0.09 microns
+	Wire spacing - 0.09 microns
+
+  10% Overhead
+	Repeater size - 44.1791 
+	Repeater spacing - 0.314072 (mm) 
+	Delay - 0.0861227 (ns/mm) 
+	PowerD - 0.000296491 (nJ/mm) 
+	PowerL - 0.00453288 (mW/mm) 
+	PowerLgate - 0.00058118 (mW/mm)
+	Wire width - 0.09 microns
+	Wire spacing - 0.09 microns
+
+  20% Overhead
+	Repeater size - 40.1791 
+	Repeater spacing - 0.414072 (mm) 
+	Delay - 0.0940294 (ns/mm) 
+	PowerD - 0.000273143 (nJ/mm) 
+	PowerL - 0.00312688 (mW/mm) 
+	PowerLgate - 0.00040091 (mW/mm)
+	Wire width - 0.09 microns
+	Wire spacing - 0.09 microns
+
+  30% Overhead
+	Repeater size - 31.1791 
+	Repeater spacing - 0.414072 (mm) 
+	Delay - 0.102162 (ns/mm) 
+	PowerD - 0.000257482 (nJ/mm) 
+	PowerL - 0.00242647 (mW/mm) 
+	PowerLgate - 0.000311108 (mW/mm)
+	Wire width - 0.09 microns
+	Wire spacing - 0.09 microns
+
+  Low-swing wire (1 mm) - Note: Unlike repeated wires, 
+	delay and power values of low-swing wires do not
+	have a linear relationship with length. 
+	delay - 0.17662 (ns) 
+	powerD - 5.91493e-06 (nJ) 
+	PowerL - 3.19977e-07 (mW) 
+	PowerLgate - 7.53631e-08 (mW)
+	Wire width - 1.8e-07 microns
+	Wire spacing - 1.8e-07 microns
+
+
+top 3 best memory configurations are:
+Memory    cap: 80 GB num_bobs: 1 bw: 533 (MHz) cost: $731.2 energy: 32.6101 (nJ) 
+ {
+ (0)  BoB       cap: 80 GB num_channels: 1 bw: 533 (MHz) cost: $731.2 energy: 32.6101 (nJ) 
+    ==============
+    (0) cap: 80 GB bw: 533 (MHz) cost: $731.2 dpc: 3 energy: 32.6101 (nJ)  DIMM:  RDIMM  low power: F [ 0(4GB) 0(8GB) 1(16GB) 2(32GB) 0(64GB) ]
+    ==============
+
+ }
+
+=============================================
+
