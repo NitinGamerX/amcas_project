@@ -1,17 +1,20 @@
 """Stage 3: latency, energy and area of one bucket-brigade QRAM query versus N.
 
 Run from the stage3_tree/scripts/ directory:
-    python qram_tree_model.py
+    python qram_tree_model.py                  # baseline, writes ../results/
+    python qram_tree_model.py lowpower         # writes ../results/lowpower/
+    python qram_tree_model.py lowpower_mram    # writes ../results/lowpower_mram/
 
-Inputs (produced by earlier stages):
-    ../../stage1_router/results/router_params.json   router delay/energy/leakage
-    ../../stage2_cacti/results/cacti_params.json     leaf array and wire per mm
-    ../../stage2_cacti/raw/leaf_n*.txt               CACTI energy breakdown
+Scenarios (router from Stage 1, leaves and wires from Stage 2):
+    baseline       PTM 45 nm 2006 router, 1.0 V   + CACTI itrs-hp SRAM leaves
+    lowpower       PTM 45 nm LP router, 1.1 V     + CACTI itrs-lstp SRAM leaves
+    lowpower_mram  PTM 45 nm LP router, 1.1 V     + NVSim STT-MRAM leaves (LSTP periphery)
+Wires come from CACTI with the matching device type (itrs-lstp for both
+low-power scenarios).
 
-Outputs:
-    ../results/query_model.csv     one row per N
-    ../results/query_model.json    same, plus the assumptions used
-    ../results/query_latency.png, query_energy.png, energy_breakdown.png
+Outputs (in the scenario's results folder):
+    query_model.csv, query_model.json
+    query_latency.png, query_energy.png, energy_breakdown.png
 
 Model summary (see ../DESIGN.md for the full description):
   * Routers form a binary tree with n = log2 N levels; level l has 2^l routers.
@@ -26,7 +29,7 @@ Model summary (see ../DESIGN.md for the full description):
   * Leakage of all routers, wires and the leaf array is charged over the query.
 """
 import json
-import re
+import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -42,12 +45,36 @@ AREA_PER_TRANSISTOR_UM2 = 0.798 / 4
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
-RES_DIR = HERE.parent / "results"
-RES_DIR.mkdir(exist_ok=True)
+SCENARIOS = {
+    "baseline": {
+        "router": "stage1_router/results/router_params.json",
+        "leaf": "stage2_cacti/results/leaf_array.csv",
+        "wires": "stage2_cacti/results/cacti_params.json",
+        "out": "",
+    },
+    "lowpower": {
+        "router": "stage1_router/results/lp/router_params.json",
+        "leaf": "stage2_cacti/results/lstp/leaf_array.csv",
+        "wires": "stage2_cacti/results/lstp/cacti_params.json",
+        "out": "lowpower",
+    },
+    "lowpower_mram": {
+        "router": "stage1_router/results/lp/router_params.json",
+        "leaf": "stage2_nvsim/results/leaf_array.csv",
+        "wires": "stage2_cacti/results/lstp/cacti_params.json",
+        "out": "lowpower_mram",
+    },
+}
+NAME = sys.argv[1] if len(sys.argv) > 1 else "baseline"
+if NAME not in SCENARIOS:
+    raise SystemExit(f"Scenario must be one of {list(SCENARIOS)}")
+SC = SCENARIOS[NAME]
+RES_DIR = HERE.parent / "results" / SC["out"]
+RES_DIR.mkdir(parents=True, exist_ok=True)
 
-router = json.loads((ROOT / "stage1_router/results/router_params.json").read_text())
-cacti = json.loads((ROOT / "stage2_cacti/results/cacti_params.json").read_text())
-RAW_DIR = ROOT / "stage2_cacti/raw"
+router = json.loads((ROOT / SC["router"]).read_text())
+cacti = json.loads((ROOT / SC["wires"]).read_text())
+leaf = pd.read_csv(ROOT / SC["leaf"])
 
 # ---- router (Stage 1) ----
 t_pass = router["delay_s"]["t_pass"]
@@ -65,13 +92,6 @@ wire = cacti["wire_per_mm"][cacti["meta"]["default_wire_variant"]]
 t_w = wire["delay_s_per_mm"]       # s per mm
 E_w = wire["energy_J_per_mm"]      # J per mm per transition
 P_w = wire["leakage_W_per_mm"]     # W per mm
-
-
-def cacti_component(n, label):
-    """Energy component (J) from the raw CACTI output for N = 2^n."""
-    text = (RAW_DIR / f"leaf_n{n}.txt").read_text()
-    m = re.search(re.escape(label) + r"\s*:\s*([-+0-9.eE]+)", text)
-    return float(m.group(1)) * 1e-9
 
 
 # ------------------------------------------------------------------ geometry
@@ -94,8 +114,8 @@ def model(row):
     n, N = int(row["log2_N"]), int(row["N"])
 
     # Footprint: leaf array plus routers, laid out as a square of the same total
-    # area. CACTI's own outline is not used: it is optimised for CACTI's single-bank
-    # read path and becomes very elongated at large N.
+    # area. The memory model's own outline is not used: CACTI's single bank
+    # becomes very elongated at large N.
     A_leaf = row["area_mm2"]
     A_routers = (N - 1) * A_router_mm2
     width = height = np.sqrt(A_leaf + A_routers)
@@ -105,13 +125,10 @@ def model(row):
     hop = t_pass + t_w * L                     # router l passes a bit to level l+1
     t_feed = t_w * L_feed
 
-    # ---- leaf access: local array read, without CACTI's own H-tree ----
-    t_leaf = row["access_time_s"] - row["htree_in_delay_s"] - row["htree_out_delay_s"]
-    E_leaf_upper = row["read_energy_J"] - cacti_component(
-        n, "Total energy in H-tree (that includes both address and data transfer) (nJ)")
-    E_leaf_lower = (cacti_component(n, "Bitlines (nJ)")
-                    + cacti_component(n, "Bitlines precharge and equalization circuit (nJ)")
-                    + cacti_component(n, "Sense amplifier energy (nJ)"))
+    # ---- leaf access: local array read, without the memory model's own H-tree ----
+    t_leaf = row["local_read_time_s"]
+    E_leaf_upper = row["local_read_upper_J"]
+    E_leaf_lower = row["local_read_lower_J"]
 
     # ---- latency ----
     # bit k (k = 0 .. n-1) is absorbed at level k after crossing levels 0..k-1
@@ -173,24 +190,29 @@ def model(row):
 
 
 # ------------------------------------------------------------------ run
-rows = [model(r) for r in cacti["leaf_array"]]
+rows = [model(r) for _, r in leaf.iterrows()]
 df = pd.DataFrame(rows)
 df.to_csv(RES_DIR / "query_model.csv", index=False)
 assumptions = {
+    "scenario": NAME,
+    "router_params": SC["router"],
+    "leaf_array": SC["leaf"],
+    "wires": SC["wires"],
     "alpha_toggle_probability": ALPHA,
     "router_area_mm2": A_router_mm2,
     "router_area_source": "76 transistors x (Nangate 45nm NAND2_X1 0.798 um^2 / 4)",
     "wire_variant": cacti["meta"]["default_wire_variant"],
     "geometry": "H-tree over a square footprint of leaf array + router area; "
                 "feed wire = half the side",
-    "leaf_upper": "CACTI read energy minus its own H-tree energy",
-    "leaf_lower": "bitlines + bitline precharge + sense amplifier energy",
+    "leaf_upper": "memory model read energy minus its own H-tree energy",
+    "leaf_lower": "bitlines (and cell) + precharge + sense amplifier energy",
     "pipelined_spacing": "max(per-hop delay, t_set)",
 }
 (RES_DIR / "query_model.json").write_text(json.dumps(
     {"assumptions": assumptions, "rows": rows}, indent=2))
 
 # ------------------------------------------------------------------ print
+print(f"Scenario: {NAME}")
 print(f"{'n':>3} {'T_q seq':>9} {'T_q pipe':>9} {'base acc':>9} | "
       f"{'E path':>9} {'base rd':>9} | {'E bcast lo':>11} {'E bcast hi':>11} {'E leak':>9}")
 print(f"{'':>3} {'(ns)':>9} {'(ns)':>9} {'(ns)':>9} | "
@@ -201,7 +223,7 @@ for r in rows:
           f"{r['E_path_dyn_upper_J'] * 1e12:9.2f} {r['baseline_read_J'] * 1e12:9.2f} | "
           f"{r['E_bcast_dyn_lower_J'] * 1e9:11.2f} {r['E_bcast_dyn_upper_J'] * 1e9:11.2f} "
           f"{r['E_leak_pipe_J'] * 1e9:9.3f}")
-print("E leak uses the pipelined query time. Saved ../results/query_model.csv and .json")
+print(f"E leak uses the pipelined query time. Saved {RES_DIR / 'query_model.csv'} and .json")
 
 # ------------------------------------------------------------------ plots
 x = df["log2_N"]
@@ -209,13 +231,13 @@ x = df["log2_N"]
 fig, ax = plt.subplots(figsize=(8, 5))
 ax.plot(x, df["T_q_seq_s"] * 1e9, "o-", label="QRAM query, sequential address loading")
 ax.plot(x, df["T_q_pipe_s"] * 1e9, "s-", label="QRAM query, pipelined address loading")
-ax.plot(x, df["baseline_access_s"] * 1e9, "^--", label="Classical read (CACTI)")
+ax.plot(x, df["baseline_access_s"] * 1e9, "^--", label="Classical read (memory model)")
 ax.set_xlabel("log$_2$ N")
 ax.set_ylabel("Latency (ns)")
 ax.set_yscale("log")
 ax.grid(True, which="both", alpha=0.4)
 ax.legend()
-ax.set_title("Query latency versus memory size")
+ax.set_title(f"Query latency versus memory size ({NAME})")
 fig.tight_layout()
 fig.savefig(RES_DIR / "query_latency.png", dpi=150)
 
@@ -228,13 +250,13 @@ ax.fill_between(x, df["E_bcast_dyn_lower_J"] * 1e12, df["E_bcast_dyn_upper_J"] *
 ax.plot(x, df["E_bcast_dyn_upper_J"] * 1e12, "-", color="tab:orange", lw=1)
 ax.plot(x, df["E_leak_pipe_J"] * 1e12, "s--", color="tab:green",
         label="Leakage over one pipelined query")
-ax.plot(x, df["baseline_read_J"] * 1e12, "^--", color="tab:red", label="Classical read (CACTI)")
+ax.plot(x, df["baseline_read_J"] * 1e12, "^--", color="tab:red", label="Classical read (memory model)")
 ax.set_xlabel("log$_2$ N")
 ax.set_ylabel("Energy per query (pJ)")
 ax.set_yscale("log")
 ax.grid(True, which="both", alpha=0.4)
 ax.legend(fontsize=8)
-ax.set_title("Energy per query versus memory size")
+ax.set_title(f"Energy per query versus memory size ({NAME})")
 fig.tight_layout()
 fig.savefig(RES_DIR / "query_energy.png", dpi=150)
 
@@ -256,6 +278,7 @@ for ax, mode, title in [(axes[0], "path", "Path-only"), (axes[1], "bcast", "Broa
     ax.grid(True, axis="y", alpha=0.4)
 axes[0].set_ylabel("Fraction")
 axes[1].legend(loc="upper left", fontsize=8)
+fig.suptitle(NAME)
 fig.tight_layout()
 fig.savefig(RES_DIR / "energy_breakdown.png", dpi=150)
 print("Saved query_latency.png, query_energy.png, energy_breakdown.png")

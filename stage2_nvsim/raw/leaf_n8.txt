@@ -1,0 +1,104 @@
+User-defined configuration file (/home/nitin/amcas_project/stage2_nvsim/configs/leaf_n8.cfg) is loaded
+
+Memory Cell: MRAM (Magnetoresistive)
+Cell Area (F^2)    : 54.000 (5.400Fx10.000F)
+Cell Aspect Ratio  : 0.540
+Cell Turned-On Resistance : 3.000Kohm
+Cell Turned-Off Resistance: 6.000Kohm
+Read Mode: Current-Sensing
+  - Read Voltage: 0.250V
+Reset Mode: Current
+  - Reset Current: 80.000uA
+  - Reset Pulse: 10.000ns
+Set Mode: Current
+  - Set Current: 80.000uA
+  - Set Pulse: 10.000ns
+Access Type: CMOS
+
+====================
+DESIGN SPECIFICATION
+====================
+Design Target: Random Access Memory
+Capacity   : 1KB
+Data Width : 32Bits (4Bytes)
+
+Searching for the best solution that is optimized for read energy-delay-product ...
+
+=============
+CONFIGURATION
+=============
+Bank Organization: 1 x 1
+ - Row Activation   : 1 / 1
+ - Column Activation: 1 / 1
+Mat Organization: 2 x 2
+ - Row Activation   : 1 / 2
+ - Column Activation: 1 / 2
+ - Subarray Size    : 64 Rows x 32 Columns
+Mux Level:
+ - Senseamp Mux      : 1
+ - Output Level-1 Mux: 1
+ - Output Level-2 Mux: 1
+Local Wire:
+ - Wire Type : Local Aggressive
+ - Repeater Type: No Repeaters
+ - Low Swing : No
+Global Wire:
+ - Wire Type : Global Aggressive
+ - Repeater Type: Fully-Optimized Repeaters
+ - Low Swing : No
+Buffer Design Style: Latency-Optimized
+=============
+   RESULT
+=============
+Area:
+ - Total Area = 498.763um x 58.133um = 28994.784um^2
+ |--- Mat Area      = 498.763um x 58.133um = 28994.784um^2   (3.090%)
+ |--- Subarray Area = 244.625um x 29.067um = 7110.419um^2   (3.150%)
+ - Area Efficiency = 3.090%
+Timing:
+ -  Read Latency = 1.278ns
+ |--- H-Tree Latency = 0.000ps
+ |--- Mat Latency    = 1.278ns
+    |--- Predecoder Latency = 262.117ps
+    |--- Subarray Latency   = 1.016ns
+       |--- Row Decoder Latency = 206.267ps
+       |--- Bitline Latency     = 0.447ps
+       |--- Senseamp Latency    = 809.046ps
+       |--- Mux Latency         = 0.000ps
+       |--- Precharge Latency   = 115.181ps
+ - Write Latency = 10.468ns
+ |--- H-Tree Latency = 0.000ps
+ |--- Mat Latency    = 10.468ns
+    |--- Predecoder Latency = 262.117ps
+    |--- Subarray Latency   = 10.206ns
+       |--- Write Pulse Duration = 10.000ns
+       |--- Row Decoder Latency = 206.267ps
+       |--- Charge Latency      = 0.450ps
+ - Read Bandwidth  = 4.326GB/s
+ - Write Bandwidth = 391.916MB/s
+Power:
+ -  Read Dynamic Energy = 5.226pJ
+ |--- H-Tree Dynamic Energy = 0.000pJ
+ |--- Mat Dynamic Energy    = 5.226pJ per mat
+    |--- Predecoder Dynamic Energy = 0.212pJ
+    |--- Subarray Dynamic Energy   = 5.014pJ per active subarray
+       |--- Row Decoder Dynamic Energy = 0.031pJ
+       |--- Mux Decoder Dynamic Energy = 0.054pJ
+       |--- Bitline & Cell Read Energy = 1.553pJ
+       |--- Senseamp Dynamic Energy    = 3.323pJ
+       |--- Mux Dynamic Energy         = 0.000pJ
+       |--- Precharge Dynamic Energy   = 0.052pJ
+ - Write Dynamic Energy = 32.601pJ
+ |--- H-Tree Dynamic Energy = 0.000pJ
+ |--- Mat Dynamic Energy    = 32.601pJ per mat
+    |--- Predecoder Dynamic Energy = 0.212pJ
+    |--- Subarray Dynamic Energy   = 32.389pJ per active subarray
+       |--- Row Decoder Dynamic Energy = 0.031pJ
+       |--- Mux Decoder Dynamic Energy = 0.054pJ
+       |--- Mux Dynamic Energy         = 0.000pJ
+       |--- Bitline & Cell Write Energy= 32.303pJ
+ - Leakage Power = 581.816nW
+ |--- H-Tree Leakage Power = 0.000pW
+ |--- Mat Leakage Power    = 581.816nW per mat
+
+Finished!

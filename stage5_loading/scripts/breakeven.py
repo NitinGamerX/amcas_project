@@ -1,16 +1,19 @@
 """Stage 5b: total cost of loading the QRAM's data, and the break-even point.
 
 Run from the stage5_loading/scripts/ directory, after run_loading.py:
-    python breakeven.py
+    python breakeven.py                  # baseline, writes ../results/
+    python breakeven.py lowpower         # writes ../results/lowpower/
+    python breakeven.py lowpower_mram    # writes ../results/lowpower_mram/
 
-Inputs:
-    ../results/dram_load.csv                        DRAM time and energy (Ramulator)
-    ../../stage2_cacti/results/leaf_array.csv       leaf SRAM write energy, cycle time
-    ../../stage3_tree/results/query_model.csv       query cost and leakage power
+Inputs (the leaf memory and query model depend on the scenario, see SCENARIOS):
+    ../results/dram_load.csv             DRAM time and energy (Ramulator, same for all)
+    leaf_array.csv                       leaf write energy and write time per word
+    query_model.csv                      query cost and leakage power (Stage 3)
 
 Load cost of one dataset of N words:
     DRAM read    : from Ramulator (run_loading.py)
-    SRAM writes  : N x CACTI write energy; one word per cycle, so N x cycle time
+    Leaf writes  : N x write energy per word; N x write time per word
+                   (one word per SRAM cycle, or per MRAM write latency)
     Load time    : the slower of the two (they overlap)
     Leakage      : the whole QRAM (routers, wires, leaf array) leaks during the load
 
@@ -25,6 +28,7 @@ Query cost (from Stage 3, pipelined address loading, including leakage):
     path-only = one classical address, for reference
 """
 import json
+import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -35,21 +39,32 @@ ETA = 0.10   # loading may be at most 10% of the total
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
-RES_DIR = HERE.parent / "results"
+SCENARIOS = {
+    "baseline": ("stage2_cacti/results/leaf_array.csv", ""),
+    "lowpower": ("stage2_cacti/results/lstp/leaf_array.csv", "lowpower"),
+    "lowpower_mram": ("stage2_nvsim/results/leaf_array.csv", "lowpower_mram"),
+}
+NAME = sys.argv[1] if len(sys.argv) > 1 else "baseline"
+if NAME not in SCENARIOS:
+    raise SystemExit(f"Scenario must be one of {list(SCENARIOS)}")
+LEAF_CSV, SUB = SCENARIOS[NAME]
+DRAM_CSV = HERE.parent / "results" / "dram_load.csv"
+RES_DIR = HERE.parent / "results" / SUB
+RES_DIR.mkdir(parents=True, exist_ok=True)
 
-dram = pd.read_csv(RES_DIR / "dram_load.csv")
-leaf = pd.read_csv(ROOT / "stage2_cacti/results/leaf_array.csv")
-query = pd.read_csv(ROOT / "stage3_tree/results/query_model.csv")
-d = dram.merge(leaf[["log2_N", "write_energy_J", "cycle_time_s"]], on="log2_N")
+dram = pd.read_csv(DRAM_CSV)
+leaf = pd.read_csv(ROOT / LEAF_CSV)
+query = pd.read_csv(ROOT / "stage3_tree/results" / SUB / "query_model.csv")
+d = dram.merge(leaf[["log2_N", "write_energy_J", "write_time_s"]], on="log2_N")
 d = d.merge(query[["log2_N", "P_leak_W", "T_q_pipe_s", "E_leak_pipe_J",
                    "E_path_dyn_upper_J", "E_bcast_dyn_upper_J", "E_bcast_dyn_lower_J"]],
             on="log2_N")
 
 # ---------------------------------------------------------------- load cost
 d["E_write_J"] = d["N"] * d["write_energy_J"]
-d["T_write_s"] = d["N"] * d["cycle_time_s"]
+d["T_write_s"] = d["N"] * d["write_time_s"]
 d["T_load_s"] = np.maximum(d["T_dram_s"], d["T_write_s"])
-d["load_bound"] = np.where(d["T_write_s"] > d["T_dram_s"], "SRAM writes", "DRAM")
+d["load_bound"] = np.where(d["T_write_s"] > d["T_dram_s"], "leaf writes", "DRAM")
 d["E_load_dyn_J"] = d["E_dram_J"] + d["E_write_J"]
 d["E_load_leak_J"] = d["P_leak_W"] * d["T_load_s"]
 d["E_load_J"] = d["E_load_dyn_J"] + d["E_load_leak_J"]
@@ -79,7 +94,10 @@ d.to_csv(RES_DIR / "load_breakeven.csv", index=False)
         "access_pattern": "sequential 64-byte reads of contiguous 32-bit words",
         "dram": "DDR4-2400, 8 Gb x8, 1 channel, 1 rank, FR-FCFS, open row, RoBaRaCoCh; "
                 "Ramulator built-in DDR4 energy model (Default currents) x 8 chips",
-        "sram_writes": "N x CACTI write energy; one word per CACTI cycle",
+        "scenario": NAME,
+        "leaf_array": LEAF_CSV,
+        "leaf_writes": "N x write energy per word; one word per write time "
+                       "(CACTI cycle for SRAM, NVSim write latency for MRAM)",
         "load_time": "max(DRAM time, SRAM write time)",
         "leakage": "routers + wires + leaf array leak during the load (Stage 3 P_leak)",
         "query": "Stage 3, pipelined, upper leaf bound, plus leakage per query",
@@ -97,14 +115,15 @@ for _, r in d.iterrows():
           f"{r.E_dram_J * 1e6:8.2f} {r.E_write_J * 1e6:8.2f} {r.E_load_leak_J * 1e6:9.2f} "
           f"{r.E_load_J * 1e6:9.2f} | {r.Qstar_energy_bcast:9.3g} {r.Qstar_energy_path:10.3g} "
           f"{r.Qstar_time:10.3g}")
-print(f"\nQ* = queries that must reuse one load so that loading is at most {ETA:.0%} of the total.")
-print("Saved ../results/load_breakeven.csv and .json")
+print(f"\nScenario: {NAME}. Q* = queries that must reuse one load so that loading is at most "
+      f"{ETA:.0%} of the total.")
+print(f"Saved {RES_DIR / 'load_breakeven.csv'} and .json")
 
 # ---------------------------------------------------------------- plots
 x = d["log2_N"]
 fig, ax = plt.subplots(figsize=(8, 5))
 ax.plot(x, d["E_dram_J"], "o-", label="DRAM reads (Ramulator)")
-ax.plot(x, d["E_write_J"], "s-", label="Leaf SRAM writes (CACTI)")
+ax.plot(x, d["E_write_J"], "s-", label="Leaf writes")
 ax.plot(x, d["E_load_leak_J"], "^--", label="QRAM leakage during the load")
 ax.plot(x, d["E_load_J"], "k-", lw=2, label="Total load energy")
 ax.set_yscale("log")
@@ -112,7 +131,7 @@ ax.set_xlabel("log$_2$ N")
 ax.set_ylabel("Energy to load one dataset (J)")
 ax.grid(True, which="both", alpha=0.3)
 ax.legend(fontsize=8)
-ax.set_title("Energy to load N 32-bit words into the QRAM")
+ax.set_title(f"Energy to load N 32-bit words into the QRAM ({NAME})")
 fig.tight_layout()
 fig.savefig(RES_DIR / "load_energy.png", dpi=150)
 
@@ -128,7 +147,7 @@ ax.set_xlabel("log$_2$ N")
 ax.set_ylabel(f"Queries per load for loading <= {ETA:.0%} of total")
 ax.grid(True, which="both", alpha=0.3)
 ax.legend(fontsize=8)
-ax.set_title("Break-even reuse Q* versus memory size")
+ax.set_title(f"Break-even reuse Q* versus memory size ({NAME})")
 fig.tight_layout()
 fig.savefig(RES_DIR / "breakeven.png", dpi=150)
-print("Saved load_energy.png and breakeven.png")
+print(f"Saved {RES_DIR / 'load_energy.png'} and breakeven.png")

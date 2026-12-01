@@ -69,3 +69,16 @@ One read of the same array from CACTI: access time and read energy.
 - `results/query_model.csv`, `results/query_model.json`: one row per N (JSON includes the
   assumptions)
 - `results/query_latency.png`, `results/query_energy.png`, `results/energy_breakdown.png`
+
+## Technology scenarios
+
+`qram_tree_model.py <scenario>` selects the router, leaf memory and wires:
+
+| Scenario | Router (Stage 1) | Leaves (Stage 2) | Wires | Results |
+|---|---|---|---|---|
+| baseline | PTM 2006, 1.0 V | CACTI itrs-hp SRAM | CACTI itrs-hp | `results/` |
+| lowpower | PTM LP, 1.1 V | CACTI itrs-lstp SRAM | CACTI itrs-lstp | `results/lowpower/` |
+| lowpower_mram | PTM LP, 1.1 V | NVSim STT-MRAM | CACTI itrs-lstp | `results/lowpower_mram/` |
+
+The leaf values come from the standard columns of each `leaf_array.csv`. The baseline
+reproduces the original results exactly.

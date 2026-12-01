@@ -41,3 +41,13 @@ Stage 3 uses only CACTI's local leaf read and its area, and lays its own tree ou
 square footprint, so this does not affect the tree model. It does affect the classical
 baseline at N = 2^23 and 2^24, where the single bank becomes very elongated (44.5 mm x 4.2 mm
 at 2^24) and its access time and read energy are therefore pessimistic.
+
+## Low-power devices and standard leaf columns
+
+`run_cacti_sweep.py lstp` repeats the sweep with `itrs-lstp` (low standby power) cells and
+peripherals and writes to `configs/lstp/`, `raw/lstp/` and `results/lstp/`; the default
+(`hp`) is unchanged. Every `leaf_array.csv` also holds the leaf values Stages 3 and 5 read,
+so another memory model (NVSim, `stage2_nvsim/`) can be swapped in:
+`local_read_time_s` (access time minus CACTI's H-tree delays), `local_read_upper_J` (read
+energy minus CACTI's H-tree energy), `local_read_lower_J` (bitlines + precharge + sense
+amplifiers) and `write_time_s` (one word per cycle).

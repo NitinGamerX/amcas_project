@@ -28,7 +28,7 @@ tech_file = NET / f"tech_{TECH}.sp"
 if not tech_file.exists():
     raise SystemExit(f"No technology file {tech_file}")
 shutil.copy(tech_file, NET / "tech.sp")
-print(f"Technology: {tech_file.read_text().splitlines()[0].lstrip('* ')}")
+print(tech_file.read_text().splitlines()[0].lstrip("* "))
 
 for tb, txt in [("tb_cells.sp", "tb_cells.txt"),
                 ("tb_router_func.sp", "tb_router_func.txt"),

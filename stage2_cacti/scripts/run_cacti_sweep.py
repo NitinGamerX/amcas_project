@@ -1,50 +1,70 @@
 """Stage 2: CACTI models of the QRAM leaf array and the inter-level wires.
 
 Run from the stage2_cacti/scripts/ directory:
-    python run_cacti_sweep.py
+    python run_cacti_sweep.py          # itrs-hp devices (baseline), writes ../results/
+    python run_cacti_sweep.py lstp     # itrs-lstp low-standby-power devices, writes ../results/lstp/
 
 For every memory size N (number of leaves) this script fills in the template
-../configs/base_ram.cfg (45 nm, itrs-hp, 300 K, scratch RAM), runs CACTI,
-keeps the raw output and parses the numbers we need. It also parses
-CACTI's repeated-wire properties (delay, energy and leakage per mm), which are
-the same for every run because they depend only on the technology.
+../configs/base_ram.cfg (45 nm, 300 K, scratch RAM), runs CACTI, keeps the raw
+output and parses the numbers we need. It also parses CACTI's repeated-wire
+properties (delay, energy and leakage per mm), which are the same for every
+size because they depend only on the technology.
 
-Outputs:
-    ../configs/leaf_n{n}.cfg         generated CACTI configs (n = log2 N)
-    ../raw/leaf_n{n}.txt             raw CACTI output
-    ../results/leaf_array.csv        one row per N
-    ../results/cacti_params.json     everything Stage 3 needs
-    ../results/leaf_array.png        plots versus N
+Besides CACTI's own totals, each row has the standard leaf columns that
+Stages 3 and 5 read, so a different memory model (NVSim) can be swapped in:
+    local_read_time_s     access time minus CACTI's internal H-tree delays
+    local_read_upper_J    read energy minus CACTI's internal H-tree energy
+    local_read_lower_J    bitlines + bitline precharge + sense amplifiers
+    write_time_s          time per word written (one word per cycle)
+
+Outputs (in ../results/ or ../results/lstp/, likewise configs/ and raw/):
+    leaf_n{n}.cfg, leaf_n{n}.txt     generated CACTI configs and raw output
+    leaf_array.csv                   one row per N
+    cacti_params.json                everything Stage 3 needs
+    leaf_array.png                   plots versus N
 """
 import json
 import os
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 import pandas as pd
 
 # ------------------------------------------------------------------ settings
+DEVICE = sys.argv[1] if len(sys.argv) > 1 else "hp"
+if DEVICE not in ("hp", "lstp"):
+    raise SystemExit("Device type must be hp or lstp")
+CELL = {"hp": "itrs-hp", "lstp": "itrs-lstp"}[DEVICE]
 CACTI_DIR = Path(os.environ.get("CACTI_DIR", Path.home() / "cacti")).expanduser()
 WORD_BITS = 32                 # bits stored per leaf (one data word x_i)
 LOG2_N = range(8, 25)          # N = 2^8 ... 2^24 leaves
 WIRE_VARIANT = "Delay Optimal" # repeated-wire design Stage 3 uses by default
 
 HERE = Path(__file__).resolve().parent
-CFG_DIR, RAW_DIR, RES_DIR = HERE.parent / "configs", HERE.parent / "raw", HERE.parent / "results"
+SUB = "" if DEVICE == "hp" else DEVICE
+TPL = HERE.parent / "configs" / "base_ram.cfg"
+CFG_DIR = HERE.parent / "configs" / SUB
+RAW_DIR = HERE.parent / "raw" / SUB
+RES_DIR = HERE.parent / "results" / SUB
 for d in (CFG_DIR, RAW_DIR, RES_DIR):
-    d.mkdir(exist_ok=True)
+    d.mkdir(parents=True, exist_ok=True)
 
 
 # ------------------------------------------------------------------ config
 def make_config(size_bytes):
-    """base_ram.cfg with the size, block size and bus width filled in."""
-    base = (CFG_DIR / "base_ram.cfg").read_text()
+    """base_ram.cfg with the size, block size, bus width and device type filled in."""
+    base = TPL.read_text()
     changes = {
         r"^-size \(bytes\).*$": f"-size (bytes) {size_bytes}",
         r"^-block size \(bytes\).*$": f"-block size (bytes) {WORD_BITS // 8}",
         r"^-output/input bus width.*$": f"-output/input bus width {WORD_BITS}",
+        r"^-Data array cell type.*$": f'-Data array cell type - "{CELL}"',
+        r"^-Data array peripheral type.*$": f'-Data array peripheral type - "{CELL}"',
+        r"^-Tag array cell type.*$": f'-Tag array cell type - "{CELL}"',
+        r"^-Tag array peripheral type.*$": f'-Tag array peripheral type - "{CELL}"',
     }
     for pattern, line in changes.items():
         base, count = re.subn(pattern, line, base, flags=re.M)
@@ -62,7 +82,7 @@ def grab(text, label):
 
 def parse_leaf(text):
     hw = re.search(r"Cache height x width \(mm\):\s*([0-9.eE+-]+)\s*x\s*([0-9.eE+-]+)", text)
-    return {
+    row = {
         "access_time_s": grab(text, "Access time (ns)") * 1e-9,
         "cycle_time_s": grab(text, "Cycle time (ns)") * 1e-9,
         "read_energy_J": grab(text, "Total dynamic read energy per access (nJ)") * 1e-9,
@@ -74,7 +94,16 @@ def parse_leaf(text):
         "area_mm2": grab(text, "Data array: Area (mm2)"),
         "htree_in_delay_s": grab(text, "H-tree input delay (ns)") * 1e-9,
         "htree_out_delay_s": grab(text, "H-tree output delay (ns)") * 1e-9,
+        "htree_energy_J": grab(text, "Total energy in H-tree (that includes both address "
+                                     "and data transfer) (nJ)") * 1e-9,
     }
+    row["local_read_time_s"] = row["access_time_s"] - row["htree_in_delay_s"] - row["htree_out_delay_s"]
+    row["local_read_upper_J"] = row["read_energy_J"] - row["htree_energy_J"]
+    row["local_read_lower_J"] = (grab(text, "Bitlines (nJ)")
+                                 + grab(text, "Bitlines precharge and equalization circuit (nJ)")
+                                 + grab(text, "Sense amplifier energy (nJ)")) * 1e-9
+    row["write_time_s"] = row["cycle_time_s"]
+    return row
 
 
 def parse_wires(text):
@@ -99,6 +128,7 @@ def parse_wires(text):
 
 
 # ------------------------------------------------------------------ sweep
+print(f"Device type: {CELL}")
 rows, wires = [], None
 for n in LOG2_N:
     N = 2 ** n
@@ -121,7 +151,7 @@ for n in LOG2_N:
     print(f"n = {n:2d}  N = {N:>9,d}  size = {size_bytes / 1024:>8.0f} KB  "
           f"access = {row['access_time_s'] * 1e9:6.3f} ns  "
           f"read = {row['read_energy_J'] * 1e12:8.3f} pJ  "
-          f"area = {row['area_mm2']:8.3f} mm2")
+          f"area = {row['area_mm2']:8.3f} mm2  leak = {row['leakage_W'] * 1e3:9.3f} mW")
 
 df = pd.DataFrame(rows)
 df.to_csv(RES_DIR / "leaf_array.csv", index=False)
@@ -130,7 +160,7 @@ params = {
     "meta": {
         "tool": "CACTI 7",
         "technology_um": 0.045,
-        "cell_and_peripheral_type": "itrs-hp",
+        "cell_and_peripheral_type": CELL,
         "temperature_K": 300,
         "word_bits": WORD_BITS,
         "array_type": "scratch RAM (no tag array), direct mapped, 1 read/write port",
@@ -167,7 +197,7 @@ for ax, (col, scale, label) in zip(axes.flat, plots):
     ax.grid(True)
     if col in ("area_mm2", "leakage_W", "read_energy_J"):
         ax.set_yscale("log")
-fig.suptitle(f"CACTI leaf array, {WORD_BITS}-bit words, 45 nm")
+fig.suptitle(f"CACTI leaf array, {WORD_BITS}-bit words, 45 nm, {CELL}")
 fig.tight_layout()
 fig.savefig(RES_DIR / "leaf_array.png", dpi=150)
 print(f"Saved {RES_DIR / 'leaf_array.png'}")

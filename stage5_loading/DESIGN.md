@@ -55,3 +55,14 @@ Q* is also reported with all leakage removed, to show how much leakage drives th
 - `results/dram_load.csv`: DRAM time, bandwidth, row-hit rate and energy per N
 - `results/load_breakeven.csv`, `results/load_breakeven.json`: full load cost and Q* per N
 - `results/load_energy.png`, `results/breakeven.png`
+
+## Technology scenarios
+
+`breakeven.py <scenario>` uses the scenario's leaf write energy and write time (one word per
+SRAM cycle, or per MRAM write latency) and its Stage 3 query model; the DRAM side is the
+same for all scenarios. `compare_scenarios.py` writes `results/comparison/summary.csv`,
+`comparison_query.png` and `comparison_load.png`. `run_scenarios.py` in the repository root
+runs Stages 2, 3 and 5 for all three scenarios.
+
+MRAM is non-volatile, so a loaded dataset survives power-down and may not need reloading;
+the break-even analysis still charges one full load per dataset.
