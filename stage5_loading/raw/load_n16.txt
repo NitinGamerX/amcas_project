@@ -1,0 +1,65 @@
+[Ramulator::LoadStoreTrace] [info] Loading trace file /home/nitin/amcas_project/stage5_loading/traces/load_n16.trace ...
+[Ramulator::LoadStoreTrace] [info] Loaded 4160 lines.
+Frontend:
+  impl: LoadStoreTrace
+
+MemorySystem:
+  impl: GenericDRAM
+  total_num_other_requests: 0
+  total_num_write_requests: 0
+  total_num_read_requests: 4160
+  memory_system_cycles: 21839
+
+  DRAM:
+    impl: DDR4
+    idle_cycles_rank0: 35
+    active_cycles_rank0: 20940
+    pre_background_energy_rank0: 1.9679624999999998
+    act_background_energy_rank0: 1282.06197
+    total_energy_rank0: 3180.9028797000001
+    total_cmd_energy_rank0: 1896.8729471999998
+    total_energy: 3180.9028797000001
+    total_cmd_energy: 1896.8729471999998
+    total_background_energy_rank0: 1284.0299325000001
+    total_background_energy: 1284.0299325000001
+  AddrMapper:
+    impl: RoBaRaCoCh
+
+
+  Controller:
+    impl: Generic
+    id: Channel 0
+    avg_read_latency_0: 36.6352119
+    read_queue_len_avg_0: 36.7502632
+    write_queue_len_0: 0
+    queue_len_0: 802635
+    num_other_reqs_0: 0
+    num_write_reqs_0: 0
+    read_latency_0: 800113
+    priority_queue_len_avg_0: 0.00210632361
+    row_hits_0: 4091
+    priority_queue_len_0: 46
+    row_misses_0: 36
+    row_conflicts_0: 0
+    read_row_misses_0: 36
+    queue_len_avg_0: 36.7523689
+    read_row_conflicts_core_0: 0
+    read_row_hits_0: 4091
+    write_queue_len_avg_0: 0
+    read_row_conflicts_0: 0
+    write_row_misses_0: 0
+    write_row_conflicts_0: 0
+    read_queue_len_0: 802589
+    write_row_hits_0: 0
+    read_row_hits_core_0: 0
+    read_row_misses_core_0: 0
+    num_read_reqs_0: 21840
+    Scheduler:
+      impl: FRFCFS
+    RefreshManager:
+      impl: AllBank
+    RowPolicy:
+      impl: OpenRowPolicy
+
+
+

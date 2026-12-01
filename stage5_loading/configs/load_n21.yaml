@@ -1,0 +1,37 @@
+# Ramulator 2.0 template for Stage 5 (data loading).
+# run_loading.py replaces /home/nitin/amcas_project/stage5_loading/traces/load_n21.trace with the trace for each memory size.
+# DDR4-2400, 8 Gb x8 chips, one channel, one rank, FR-FCFS, open-row policy,
+# RoBaRaCoCh mapping. drampower_enable turns on Ramulator's built-in
+# DRAMPower-style energy model with its default DDR4 currents (IDD values).
+Frontend:
+  impl: LoadStoreTrace
+  path: /home/nitin/amcas_project/stage5_loading/traces/load_n21.trace
+  clock_ratio: 1
+
+MemorySystem:
+  impl: GenericDRAM
+  clock_ratio: 1
+  DRAM:
+    impl: DDR4
+    org:
+      preset: DDR4_8Gb_x8
+      channel: 1
+      rank: 1
+    timing:
+      preset: DDR4_2400R
+    drampower_enable: true
+    voltage:
+      preset: Default
+    current:
+      preset: Default
+  Controller:
+    impl: Generic
+    Scheduler:
+      impl: FRFCFS
+    RefreshManager:
+      impl: AllBank
+    RowPolicy:
+      impl: OpenRowPolicy
+    plugins:
+  AddrMapper:
+    impl: RoBaRaCoCh

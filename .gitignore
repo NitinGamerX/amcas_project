@@ -5,3 +5,4 @@ __pycache__/
 stage1_router/results/*
 !stage1_router/results/.gitkeep
 !stage1_router/results/router_params.json
+stage5_loading/traces/
