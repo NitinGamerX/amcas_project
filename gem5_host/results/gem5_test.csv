@@ -1,0 +1,3 @@
+scenario,log2_N,N,mode,leaf_latency_ns,sim_ticks,dram_avg_power_mW,sim_insts,cpu_cycles,dram_read_reqs,dram_write_reqs,dram_total_pJ,dram_act_pJ,dram_pre_pJ,dram_read_pJ,dram_write_pJ,dram_refresh_pJ,dram_act_back_pJ,dram_pre_back_pJ,leaf_writes,leaf_reads,sim_seconds
+lowpower,8,256,load,0.62683,3800529.0,1344.809837,1291.0,11413.0,25.0,0.0,5110988.7864,38984.4,57810.8664,331891.1904,0.0,675855.5496,3956146.908,50299.872,256.0,0.0,3.800529e-06
+lowpower,8,256,scan,0.789488,4434894.0,1173.390305,1290.0,13318.0,7.0,0.0,5203861.6224,37425.024,57810.8664,288004.752,0.0,675855.5496,3801366.8448,343398.5856,0.0,256.0,4.434894e-06

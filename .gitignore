@@ -9,3 +9,7 @@ stage5_loading/traces/
 !stage1_router/results/hp/
 !stage1_router/results/lp/
 stage1_router/results/*/*.txt
+gem5_host/runs/
+gem5_host/workload/qram_loader
+gem5_host/runs/
+gem5_host/workload/qram_loader
