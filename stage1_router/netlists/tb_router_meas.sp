@@ -1,9 +1,10 @@
 * =====================================================================
 * tb_router_meas.sp -- Delay, energy and leakage of the router cell
+* Technology and supply come from tech.sp (see tech_hp.sp, tech_lp.sp).
 * Run from this directory:  ngspice -b tb_router_meas.sp
 * Then extract numbers:     python ../scripts/measure_router.py
 *
-* Supplies (all 1.0 V):
+* Supplies (all at VDD):
 *   Vdd    router under test             -> router's own energy
 *   Vclk   drivers of cap and rst        -> control-line energy (with router)
 *   Vclk0  identical drivers, no load    -> driver self-energy, subtracted
@@ -38,19 +39,19 @@
 * 26.6-28.9 ns  quiet, router set            leakage
 * =====================================================================
 
-.include ../models/ptm45.pm
+.include tech.sp
 .include cells.sp
 .include router.sp
 
-Vdd   vdd   0 1.0
-Vclk  vclk  0 1.0
-Vclk0 vclk0 0 1.0
-Vtb   vtb   0 1.0
+Vdd   vdd   0 {vdd}
+Vclk  vclk  0 {vdd}
+Vclk0 vclk0 0 {vdd}
+Vtb   vtb   0 {vdd}
 
 * ---- Ideal stimulus waveforms (20 ps edges) ----
-Vcaps caps 0 PWL(0 0 1n 0 1.02n 1 2n 1 2.02n 0 3n 0 3.02n 1 4n 1 4.02n 0 5n 0 5.02n 1 6n 1 6.02n 0 7n 0 7.02n 1 8n 1 8.02n 0 9n 0 9.02n 1 10n 1 10.02n 0 11n 0 11.02n 1 12n 1 12.02n 0 13n 0 13.02n 1 14n 1 14.02n 0 15n 0 15.02n 1 16n 1 16.02n 0 17n 0 17.02n 1 18n 1 18.02n 0 19n 0 19.02n 1 20n 1 20.02n 0 21n 0 21.02n 1 22n 1 22.02n 0 25n 0 25.02n 1 26n 1 26.02n 0)
-Vrsts rsts 0 PWL(0 0 0.85n 0 0.87n 1 1.6n 1 1.62n 0 8.85n 0 8.87n 1 9.6n 1 9.62n 0 14.85n 0 14.87n 1 15.6n 1 15.62n 0 20.85n 0 20.87n 1 21.6n 1 21.62n 0)
-Vins  ins  0 PWL(0 0 2.5n 0 2.52n 1 4.5n 1 4.52n 0 6.5n 0 6.52n 1 12.5n 1 12.52n 0 14.5n 0 14.52n 1 16.5n 1 16.52n 0 18.5n 0 18.52n 1 20.5n 1 20.52n 0)
+Vcaps caps 0 PWL(0 0 1n 0 1.02n {vdd} 2n {vdd} 2.02n 0 3n 0 3.02n {vdd} 4n {vdd} 4.02n 0 5n 0 5.02n {vdd} 6n {vdd} 6.02n 0 7n 0 7.02n {vdd} 8n {vdd} 8.02n 0 9n 0 9.02n {vdd} 10n {vdd} 10.02n 0 11n 0 11.02n {vdd} 12n {vdd} 12.02n 0 13n 0 13.02n {vdd} 14n {vdd} 14.02n 0 15n 0 15.02n {vdd} 16n {vdd} 16.02n 0 17n 0 17.02n {vdd} 18n {vdd} 18.02n 0 19n 0 19.02n {vdd} 20n {vdd} 20.02n 0 21n 0 21.02n {vdd} 22n {vdd} 22.02n 0 25n 0 25.02n {vdd} 26n {vdd} 26.02n 0)
+Vrsts rsts 0 PWL(0 0 0.85n 0 0.87n {vdd} 1.6n {vdd} 1.62n 0 8.85n 0 8.87n {vdd} 9.6n {vdd} 9.62n 0 14.85n 0 14.87n {vdd} 15.6n {vdd} 15.62n 0 20.85n 0 20.87n {vdd} 21.6n {vdd} 21.62n 0)
+Vins  ins  0 PWL(0 0 2.5n 0 2.52n {vdd} 4.5n {vdd} 4.52n 0 6.5n 0 6.52n {vdd} 12.5n {vdd} 12.52n 0 14.5n 0 14.52n {vdd} 16.5n {vdd} 16.52n 0 18.5n 0 18.52n {vdd} 20.5n {vdd} 20.52n 0)
 
 * ---- cap and rst drivers feeding the router (supply Vclk) ----
 Xc1  caps capb vclk 0 inv
@@ -82,6 +83,6 @@ Xlr  outr lr vtb 0 inv
 run
 set wr_singlescale
 set wr_vecnames
-wrdata ../results/tb_router_meas.txt v(cap) v(rst) v(in) v(xr.s) v(xr.d) v(outl) v(outr) i(vdd) i(vclk) i(vclk0)
+wrdata ../results/tb_router_meas.txt v(cap) v(rst) v(in) v(xr.s) v(xr.d) v(outl) v(outr) i(vdd) i(vclk) i(vclk0) v(vdd)
 .endc
 .end

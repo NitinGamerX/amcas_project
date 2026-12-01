@@ -6,3 +6,6 @@ stage1_router/results/*
 !stage1_router/results/.gitkeep
 !stage1_router/results/router_params.json
 stage5_loading/traces/
+!stage1_router/results/hp/
+!stage1_router/results/lp/
+stage1_router/results/*/*.txt

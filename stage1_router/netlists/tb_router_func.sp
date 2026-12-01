@@ -1,5 +1,6 @@
 * =====================================================================
 * tb_router_func.sp -- Functional test of the router control cell
+* Technology and supply come from tech.sp (see tech_hp.sp, tech_lp.sp).
 * Run from this directory:  ngspice -b tb_router_func.sp
 * Then check the result:   python ../scripts/check_router_func.py
 *
@@ -14,20 +15,20 @@
 *   7.5 ns  reset           -> W
 * =====================================================================
 
-.include ../models/ptm45.pm
+.include tech.sp
 .include cells.sp
 .include router.sp
 
 * Router supply (measured later) and a separate testbench supply
-Vdd  vdd  0 1.0
-Vtb  vtb  0 1.0
+Vdd  vdd  0 {vdd}
+Vtb  vtb  0 {vdd}
 
 * ---- Control signals ----
-Vcap cap 0 PULSE(0 1 0.5n 20p 20p 480p 1n)
-Vrst rst 0 PWL(0 1 0.8n 1 0.82n 0 4.2n 0 4.22n 1 4.8n 1 4.82n 0 7.2n 0 7.22n 1 7.8n 1 7.82n 0)
+Vcap cap 0 PULSE(0 {vdd} 0.5n 20p 20p 480p 1n)
+Vrst rst 0 PWL(0 {vdd} 0.8n {vdd} 0.82n 0 4.2n 0 4.22n {vdd} 4.8n {vdd} 4.82n 0 7.2n 0 7.22n {vdd} 7.8n {vdd} 7.82n 0)
 
 * ---- Input bit, driven through two inverters for realistic edges ----
-Vins ins 0 PWL(0 0 1.2n 0 1.22n 1 2.0n 1 2.02n 0 2.7n 0 2.72n 1 3.2n 1 3.22n 0 3.7n 0 3.72n 1 4.7n 1 4.72n 0 4.9n 0 4.92n 1 5.2n 1 5.22n 0 5.8n 0 5.82n 1 6.1n 1 6.12n 0 6.3n 0 6.32n 1 6.8n 1 6.82n 0 7.0n 0 7.02n 1)
+Vins ins 0 PWL(0 0 1.2n 0 1.22n {vdd} 2.0n {vdd} 2.02n 0 2.7n 0 2.72n {vdd} 3.2n {vdd} 3.22n 0 3.7n 0 3.72n {vdd} 4.7n {vdd} 4.72n 0 4.9n 0 4.92n {vdd} 5.2n {vdd} 5.22n 0 5.8n 0 5.82n {vdd} 6.1n {vdd} 6.12n 0 6.3n 0 6.32n {vdd} 6.8n {vdd} 6.82n 0 7.0n 0 7.02n {vdd})
 Xd1  ins  insb vtb 0 inv
 Xd2  insb in   vtb 0 inv
 
@@ -44,6 +45,6 @@ Xlr  outr lr vtb 0 inv
 run
 set wr_singlescale
 set wr_vecnames
-wrdata ../results/tb_router_func.txt v(cap) v(rst) v(in) v(xr.s) v(xr.d) v(outl) v(outr)
+wrdata ../results/tb_router_func.txt v(cap) v(rst) v(in) v(xr.s) v(xr.d) v(outl) v(outr) v(vdd)
 .endc
 .end

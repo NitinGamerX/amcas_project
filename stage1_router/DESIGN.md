@@ -108,3 +108,19 @@ Added on top:
 
 Delays: a bit crossing a set router costs `t_pass`; the router at the end of the path
 needs `t_set` after its strobe. Wire delay from Stage 2 is added to each hop in Stage 3.
+
+## Technologies
+
+Every testbench includes `netlists/tech.sp`, which holds the model card and the supply
+voltage. `scripts/run_stage1.py <tech>` copies `tech_<tech>.sp` to `tech.sp`, runs all
+testbenches and writes the results to `results/<tech>/`:
+
+| tech | Model card | VDD |
+|---|---|---|
+| hp | `models/ptm45.pm`, PTM 45 nm bulk (2006) | 1.0 V |
+| lp | `models/ptm45_lp.pm`, PTM 45 nm low power (metal gate / high-k / strained Si) | 1.1 V |
+
+Functional checks sample each output just before the next input or strobe event, so the
+slower low-power cell has time to settle. Logic thresholds and delay crossings are relative
+to VDD. The original results in `results/router_params.json` (hp) are reproduced exactly by
+`run_stage1.py hp`.

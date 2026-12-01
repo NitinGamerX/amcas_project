@@ -1,19 +1,33 @@
 """Extract router delay, energy and leakage from tb_router_meas.sp.
 
 Run from the scripts/ directory after running the testbench:
-    python measure_router.py
+    python measure_router.py          # reads and writes ../results/
+    python measure_router.py lp       # reads and writes ../results/lp/
 
-Writes ../results/router_params.json (read by Stage 3) and
-../results/tb_router_meas.png (waveforms with the measurement windows).
+Writes router_params.json (read by Stage 3) and tb_router_meas.png
+(waveforms with the measurement windows) into the same folder.
+The supply voltage is read from the data file, so the same script works for
+every technology.
 """
 import json
+import sys
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 
-VDD = 1.0
-df = pd.read_csv("../results/tb_router_meas.txt", sep=r"\s+")
+TECH = sys.argv[1] if len(sys.argv) > 1 else ""
+RES = Path("../results") / TECH
+TECH_INFO = {
+    "": "PTM 45 nm bulk (2006), BSIM4",
+    "hp": "PTM 45 nm bulk (2006), BSIM4",
+    "lp": "PTM 45 nm low power (metal gate / high-k / strained Si), BSIM4",
+}
+
+df = pd.read_csv(RES / "tb_router_meas.txt", sep=r"\s+")
 t = df.iloc[:, 0].to_numpy()
+VDD = float(df["v(vdd)"].iloc[0])
 V = {name: df[f"v({col})"].to_numpy() for name, col in [
     ("cap", "cap"), ("rst", "rst"), ("in", "in"), ("s", "xr.s"),
     ("d", "xr.d"), ("outl", "outl"), ("outr", "outr")]}
@@ -31,7 +45,7 @@ def window(t0_ns, t1_ns):
 
 
 def energy(current, t0_ns, t1_ns):
-    """Energy (J) drawn from a 1 V supply between t0 and t1."""
+    """Energy (J) drawn from the supply between t0 and t1."""
     m = window(t0_ns, t1_ns)
     return VDD * np.trapezoid(current[m], t[m])
 
@@ -41,8 +55,9 @@ def mean_power(current, t0_ns, t1_ns):
     return VDD * np.trapezoid(current[m], t[m]) / (t[m][-1] - t[m][0])
 
 
-def crossing(sig, after_ns, direction, level=0.5 * VDD):
-    """First time (s) after 'after_ns' where sig crosses 'level' rising/falling."""
+def crossing(sig, after_ns, direction):
+    """First time (s) after 'after_ns' where sig crosses VDD/2 rising/falling."""
+    level = 0.5 * VDD
     v = V[sig]
     i0 = np.searchsorted(t, after_ns * NS)
     for i in range(i0, len(t) - 1):
@@ -72,11 +87,12 @@ for t_ns, s_exp, d_exp in STATE_CHECKS:
     for sig, exp in (("s", s_exp), ("d", d_exp)):
         if exp is None:
             continue
-        v = level_at(sig, t_ns)
+        v = level_at(sig, t_ns) / VDD
         if (v > 0.9) != bool(exp) or (0.1 <= v <= 0.9):
             ok = False
-            print(f"STATE CHECK FAILED at {t_ns} ns: {sig} = {v:.3f} V, expected {exp}")
-print("State sequence as expected." if ok else "WARNING: state sequence wrong, numbers invalid.")
+            print(f"STATE CHECK FAILED at {t_ns} ns: {sig} = {v * VDD:.3f} V, expected {exp}")
+print(f"VDD = {VDD:.2f} V. " +
+      ("State sequence as expected." if ok else "WARNING: state sequence wrong, numbers invalid."))
 
 # ------------------------------------------------------------ leakage
 P_leak_W = mean_power(I_router, 22.6, 24.6)
@@ -127,7 +143,7 @@ t_reset = max(delay("cap", "rise", "s", "fall", t0) for t0 in (8.9, 14.9, 20.9))
 # ------------------------------------------------------------ results
 params = {
     "meta": {
-        "technology": "PTM 45 nm bulk (2006), BSIM4",
+        "technology": TECH_INFO.get(TECH, TECH),
         "vdd_V": VDD,
         "load": "each output drives one router input (one inverter gate); no wire",
         "energy_note": "router = router supply only; ctrl_line = energy to drive the "
@@ -159,7 +175,7 @@ params["energy_J"]["set_total"] = params["energy_J"]["set_router"] + params["ene
 params["energy_J"]["hold_total"] = params["energy_J"]["hold_router"] + params["energy_J"]["hold_ctrl_line"]
 params["energy_J"]["reset_total"] = params["energy_J"]["reset_router"] + params["energy_J"]["reset_ctrl_line"]
 
-with open("../results/router_params.json", "w") as f:
+with open(RES / "router_params.json", "w") as f:
     json.dump(params, f, indent=2)
 
 # ------------------------------------------------------------ print summary
@@ -180,10 +196,10 @@ print(f"  {'pass (per input transition)':30s} {e['pass_per_transition'] * 1e15:7
 print(f"  {'input toggle while in W':30s} {e['input_toggle_in_W'] * 1e15:7.3f} fJ")
 print()
 print("Leakage")
-print(f"  waiting : {P_leak_W * 1e9:7.2f} nW")
-print(f"  set     : {P_leak_set * 1e9:7.2f} nW")
+print(f"  waiting : {P_leak_W * 1e9:9.4f} nW")
+print(f"  set     : {P_leak_set * 1e9:9.4f} nW")
 print()
-print("Saved ../results/router_params.json")
+print(f"Saved {RES / 'router_params.json'}")
 
 # ------------------------------------------------------------ plot
 fig, axes = plt.subplots(4, 1, figsize=(12, 9), sharex=True)
@@ -192,7 +208,7 @@ for ax, names in zip(axes[:3], [["cap", "rst"], ["in", "s", "d"], ["outl", "outr
     for n in names:
         ax.plot(t_ns, V[n], label=n)
     ax.set_ylabel("V")
-    ax.set_ylim(-0.1, 1.2)
+    ax.set_ylim(-0.1, 1.15 * VDD)
     ax.legend(loc="upper right", fontsize=8)
     ax.grid(True)
 axes[3].plot(t_ns, I_router * 1e6, label="router supply")
@@ -213,5 +229,5 @@ axes[0].set_title("Measurement windows: green set, orange pass, grey hold, red r
                   "purple input-in-W, blue leakage", fontsize=9)
 axes[-1].set_xlabel("Time (ns)")
 fig.tight_layout()
-fig.savefig("../results/tb_router_meas.png", dpi=150)
-print("Saved ../results/tb_router_meas.png")
+fig.savefig(RES / "tb_router_meas.png", dpi=150)
+print(f"Saved {RES / 'tb_router_meas.png'}")

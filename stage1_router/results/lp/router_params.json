@@ -1,0 +1,78 @@
+{
+  "meta": {
+    "technology": "PTM 45 nm low power (metal gate / high-k / strained Si), BSIM4",
+    "vdd_V": 1.1,
+    "load": "each output drives one router input (one inverter gate); no wire",
+    "energy_note": "router = router supply only; ctrl_line = energy to drive the router's cap (and rst) pins, driver self-energy subtracted. Leakage over each window is subtracted."
+  },
+  "delay_s": {
+    "t_set": 9.907937640639878e-11,
+    "t_pass": 6.19507086869831e-11,
+    "t_pass_max": 6.371683944943008e-11,
+    "t_reset": 1.0137562223164959e-10
+  },
+  "energy_J": {
+    "set_router": 8.170281756840654e-15,
+    "set_router_min": 5.306290926199744e-15,
+    "set_router_max": 1.0696095896298783e-14,
+    "set_ctrl_line": 2.7117769088753007e-15,
+    "pass_per_transition": 1.716927664161492e-15,
+    "hold_router": 1.927173831618739e-15,
+    "hold_ctrl_line": 2.4294694338277386e-15,
+    "reset_router": 1.1018174800725954e-14,
+    "reset_ctrl_line": 2.649414603883876e-15,
+    "input_toggle_in_W": 4.131165264574521e-15,
+    "set_total": 1.0882058665715955e-14,
+    "hold_total": 4.356643265446477e-15,
+    "reset_total": 1.366758940460983e-14
+  },
+  "leakage_W": {
+    "waiting": 4.06629617314452e-09,
+    "set": 2.8838804032105265e-09,
+    "mean": 3.4750882881775233e-09
+  },
+  "raw_windows_J": {
+    "router": {
+      "in_W_rise": 3.7525724769827724e-15,
+      "set_01": 1.0696095896298783e-14,
+      "pass_fall_R1": 1.7222819115897193e-15,
+      "hold_1": 1.92803242166239e-15,
+      "pass_rise_R1": 1.6999316066030098e-15,
+      "hold_2": 1.9241756982538962e-15,
+      "reset_1": 1.1614937684872164e-14,
+      "set_11": 7.708148601908693e-15,
+      "pass_fall_R2": 1.7202711972574937e-15,
+      "hold_3": 1.923810259943468e-15,
+      "pass_rise_R2": 1.6993123386654165e-15,
+      "reset_2": 1.1614756424254623e-14,
+      "in_W_fall": 4.509758052166269e-15,
+      "set_10": 8.970591602955397e-15,
+      "pass_rise_L": 1.7380363823606278e-15,
+      "hold_4": 1.9326769466152004e-15,
+      "pass_fall_L": 1.7217325484926854e-15,
+      "reset_3": 9.824830293051078e-15,
+      "set_00": 5.306290926199744e-15
+    },
+    "ctrl_line": {
+      "in_W_rise": -2.625866637597662e-20,
+      "set_01": 2.994070018491784e-15,
+      "pass_fall_R1": -7.773146391370623e-21,
+      "hold_1": 2.429478830207108e-15,
+      "pass_rise_R1": -7.762120066338719e-21,
+      "hold_2": 2.4294741382763642e-15,
+      "reset_1": 2.6494268713121943e-15,
+      "set_11": 2.7118053071027725e-15,
+      "pass_fall_R2": -7.77500309764896e-21,
+      "hold_3": 2.4294736216822725e-15,
+      "pass_rise_R2": -7.757667049084867e-21,
+      "reset_2": 2.649434496887086e-15,
+      "in_W_fall": -5.203349886130511e-22,
+      "set_10": 2.429432997578451e-15,
+      "pass_rise_L": -8.15725711912046e-21,
+      "hold_4": 2.4294511451452114e-15,
+      "pass_fall_L": -8.161140648062112e-21,
+      "reset_3": 2.6493824434523488e-15,
+      "set_00": 2.7117993123281953e-15
+    }
+  }
+}
