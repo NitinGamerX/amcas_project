@@ -57,3 +57,23 @@ and fan-out infidelity is about `eps * sum_l 2^l ops_l`, linear in N until it sa
   standard error, exact value and z-score
 - `results/error_scaling.png`: infidelity versus N for each eps
 - `results/error_slopes.png`: scaling exponents
+
+## Fault rate from SPICE timing variation
+
+`stage1_router/variation/mc_timing.py` gives every router transistor a random threshold
+shift (Pelgrom, A_VT = 2.5 mV*um; sigma 28-39 mV) and simulates 1000 routers per technology.
+A router is faulty if its worst-case slowdown (largest delay / nominal) exceeds 1 + margin,
+where the margin is the controller's timing guard band. Mismatch is fixed at fabrication,
+so the fault is per router, not per operation.
+
+The slowdown is right-skewed (a maximum over operations, and delay grows faster than
+linearly with Vth), so a per-operation Gaussian underestimates the tail by up to 100x.
+Its tail is fitted with a Box-Cox transform (normality test passed for both technologies)
+and checked against the measured counts and a generalised Pareto fit; a 90% bootstrap band
+is reported.
+
+`scripts/error_from_spice.py` turns the router fault rate into infidelity:
+1 - (1 - eps)^n for bucket-brigade and 1 - (1 - eps)^(N - 1) for fan-out. For 1% infidelity
+at N = 2^20 it needs a 24% margin (2006 card) or 32% (low-power card) for bucket-brigade,
+and 40% or 84% for fan-out. Fan-out values depend on fault rates near 1e-8, far below what
+1000 samples resolve, so their bands are wide.
